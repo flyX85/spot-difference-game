@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Midnight Kitchen — Spot the Difference</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: Georgia, 'Times New Roman', serif; background:#171a2e; color:#f5ead6; }
+  header { display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; padding:14px 22px 8px; }
+  h1 { margin:0; font-size:30px; letter-spacing:.5px; }
+  h1 span { color:#ffcf7d; }
+  .sub { opacity:.85; font-style:italic; margin-top:2px; }
+  .hud { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  .pill { background:#232747; border:1px solid #454b7d; border-radius:999px; padding:7px 14px; font-size:16px; }
+  .pill b { color:#ffcf7d; }
+  button { font:inherit; cursor:pointer; border-radius:999px; border:1px solid #ffcf7d; background:#ffcf7d; color:#2a2113; padding:7px 16px; font-weight:bold; }
+  button.ghost { background:transparent; color:#ffcf7d; }
+  button:hover { filter:brightness(1.08); }
+  main { display:grid; grid-template-columns:1fr 1fr; gap:16px; padding:10px 22px 18px; max-width:1280px; margin:0 auto; }
+  .panel { position:relative; border-radius:16px; overflow:hidden; border:3px solid #454b7d; box-shadow:0 14px 34px rgba(0,0,0,.45); background:#2b2f52; }
+  .panel.shake { animation:shake .35s; }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-7px)} 75%{transform:translateX(7px)} }
+  .panel svg { display:block; width:100%; height:auto; }
+  .tag { position:absolute; top:10px; left:12px; background:rgba(20,22,44,.78); padding:4px 12px; border-radius:999px; font-size:14px; letter-spacing:2px; }
+  .ring { position:absolute; width:64px; height:64px; margin:-32px 0 0 -32px; border:4px solid #7dff9a; border-radius:50%; pointer-events:none; box-shadow:0 0 0 3px rgba(0,0,0,.35), inset 0 0 0 3px rgba(0,0,0,.2); animation:pop .35s; }
+  .ring.hint { border-color:#ffcf7d; animation:pulse .6s 3; }
+  @keyframes pop { from{transform:scale(.4);opacity:0} to{transform:scale(1);opacity:1} }
+  @keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.25)} }
+  .miss { position:absolute; width:34px; height:34px; margin:-17px 0 0 -17px; color:#ff7d7d; font-size:30px; font-weight:bold; pointer-events:none; text-align:center; line-height:34px; text-shadow:0 2px 4px #000; }
+  #win { position:fixed; inset:0; display:none; align-items:center; justify-content:center; background:rgba(12,13,30,.72); z-index:5; }
+  #win .card { background:#232747; border:2px solid #ffcf7d; border-radius:20px; padding:34px 44px; text-align:center; box-shadow:0 24px 60px rgba(0,0,0,.6); }
+  #win h2 { margin:0 0 8px; font-size:36px; color:#ffcf7d; }
+  footer { text-align:center; padding:0 20px 18px; opacity:.8; font-style:italic; }
+  @media (max-width:760px){ main{grid-template-columns:1fr;} h1{font-size:24px;} }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Midnight <span>Kitchen</span></h1>
+    <div class="sub">The fridge light saw everything. Can you spot all 7 differences?</div>
+  </div>
+  <div class="hud">
+    <div class="pill">Found <b id="found">0 / 7</b></div>
+    <div class="pill">Time <b id="time">0:00</b></div>
+    <div class="pill">Misses <b id="misses">0</b></div>
+    <button class="ghost" id="hintBtn">Hint</button>
+    <button id="restartBtn">Restart</button>
+  </div>
+</header>
+<main>
+  <section class="panel" id="panelA"><div class="tag">BEFORE</div><div class="scene" id="sceneA"></div></section>
+  <section class="panel" id="panelB"><div class="tag">AFTER</div><div class="scene" id="sceneB"></div></section>
+</main>
+<footer>Click a difference in either picture. Wrong clicks count as misses — the cat is judging you.</footer>
+<div id="win"><div class="card">
+  <h2>All 7 found!</h2>
+  <p id="winText"></p>
+  <button id="againBtn">Play again</button>
+</div></div>
+<script>
+const DIFFS = [
+  { id:'clock',   x:82,  y:92,  r:52, label:'the clock hands' },
+  { id:'moon',    x:300, y:86,  r:52, label:'the moon in the window' },
+  { id:'magnet',  x:452, y:205, r:46, label:'the fridge magnet' },
+  { id:'cherries',x:205, y:318, r:52, label:'the cherries on the cake' },
+  { id:'mug',     x:330, y:332, r:46, label:'the mug colour' },
+  { id:'plant',   x:478, y:330, r:52, label:'the plant flower' },
+  { id:'cat',     x:128, y:428, r:62, label:'the cat on the rug' },
+];
+const W = 560, H = 480;
+function scene(v) {
+  const d = v === 'B';
+  return `
+  <svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Cozy midnight kitchen">
+    <defs>
+      <linearGradient id="wall${v}" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#39406e"/><stop offset="1" stop-color="#2b2f52"/>
+      </linearGradient>
+      <linearGradient id="floor${v}" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#6b4a35"/><stop offset="1" stop-color="#4c3323"/>
+      </linearGradient>
+      <radialGradient id="glow${v}" cx=".5" cy=".5" r=".5">
+        <stop offset="0" stop-color="#ffe9b0" stop-opacity=".85"/><stop offset="1" stop-color="#ffe9b0" stop-opacity="0"/>
+      </radialGradient>
+    </defs>
+    <rect width="${W}" height="360" fill="url(#wall${v})"/>
+    <rect y="360" width="${W}" height="120" fill="url(#floor${v})"/>
+    ${[0,1,2,3,4,5].map(i=>`<line x1="0" y1="${382+i*20}" x2="${W}" y2="${382+i*20}" stroke="#3d281a" stroke-width="2" opacity=".5"/>`).join('')}
+    <ellipse cx="280" cy="448" rx="215" ry="26" fill="#7a3b4f"/>
+    <ellipse cx="280" cy="448" rx="180" ry="19" fill="#93455c"/>
+    <!-- window -->
+    <g>
+      <rect x="238" y="34" width="124" height="118" rx="8" fill="#141a38" stroke="#8a6a4a" stroke-width="8"/>
+      <line x1="300" y1="34" x2="300" y2="152" stroke="#8a6a4a" stroke-width="6"/>
+      <line x1="238" y1="93" x2="362" y2="93" stroke="#8a6a4a" stroke-width="6"/>
+      ${d
+        ? `<circle cx="322" cy="66" r="17" fill="#f7e7b4"/><circle cx="314" cy="60" r="15" fill="#141a38"/>
+           <path d="M262 122 l3 8 8 3 -8 3 -3 8 -3 -8 -8 -3 8 -3z" fill="#ffe9b0"/>`
+        : `<circle cx="322" cy="66" r="17" fill="#f7e7b4"/>
+           <circle cx="316" cy="60" r="3.5" fill="#e3cf96"/><circle cx="329" cy="73" r="2.6" fill="#e3cf96"/>`}
+      <circle cx="266" cy="58" r="2.6" fill="#fff"/><circle cx="284" cy="128" r="2.2" fill="#fff"/>
+      <circle cx="340" cy="126" r="2.4" fill="#fff"/><circle cx="256" cy="84" r="1.8" fill="#fff"/>
+      <path d="M238 34 h26 v118 h-14 q10-59 0-118z" fill="#a34a63"/>
+      <path d="M362 34 h-26 v118 h14 q-10-59 0-118z" fill="#a34a63"/>
+    </g>
+    <!-- clock -->
+    <g>
+      <circle cx="82" cy="92" r="44" fill="#f5ead6" stroke="#8a6a4a" stroke-width="7"/>
+      ${[0,90,180,270].map(a=>`<circle cx="${82+34*Math.sin(a*Math.PI/180)}" cy="${92-34*Math.cos(a*Math.PI/180)}" r="3.4" fill="#5a4632"/>`).join('')}
+      ${d
+        ? `<line x1="82" y1="92" x2="82" y2="62" stroke="#333" stroke-width="5" stroke-linecap="round"/>
+           <line x1="82" y1="92" x2="104" y2="104" stroke="#333" stroke-width="4" stroke-linecap="round"/>`
+        : `<line x1="82" y1="92" x2="64" y2="72" stroke="#333" stroke-width="5" stroke-linecap="round"/>
+           <line x1="82" y1="92" x2="82" y2="58" stroke="#333" stroke-width="4" stroke-linecap="round"/>`}
+      <circle cx="82" cy="92" r="5" fill="#a34a63"/>
+    </g>
+    <!-- shelf + jars -->
+    <g>
+      <rect x="34" y="196" width="150" height="10" rx="4" fill="#8a6a4a"/>
+      <rect x="48" y="158" width="30" height="38" rx="6" fill="#d9a05b"/><rect x="48" y="150" width="30" height="10" rx="4" fill="#8a6a4a"/>
+      <rect x="92" y="166" width="26" height="30" rx="6" fill="#7fb069"/><rect x="92" y="158" width="26" height="10" rx="4" fill="#8a6a4a"/>
+      <rect x="130" y="154" width="34" height="42" rx="6" fill="#c97b84"/><rect x="130" y="146" width="34" height="10" rx="4" fill="#8a6a4a"/>
+      <circle cx="63" cy="178" r="7" fill="#f5ead6" opacity=".55"/><circle cx="147" cy="176" r="8" fill="#f5ead6" opacity=".5"/>
+    </g>
+    <!-- fridge -->
+    <g>
+      <rect x="398" y="96" width="126" height="286" rx="16" fill="#dfe6ea" stroke="#9fb2ba" stroke-width="4"/>
+      <line x1="398" y1="196" x2="524" y2="196" stroke="#9fb2ba" stroke-width="4"/>
+      <rect x="408" y="128" width="8" height="44" rx="4" fill="#7d939d"/>
+      <rect x="408" y="216" width="8" height="58" rx="4" fill="#7d939d"/>
+      <rect x="446" y="122" width="52" height="64" rx="4" fill="#fff8e6" stroke="#d8c9a3" transform="rotate(-3 472 154)"/>
+      <path d="M454 140 h36 M454 152 h30 M454 164 h34" stroke="#b8a67e" stroke-width="3" stroke-linecap="round"/>
+      ${d
+        ? `<path d="M452 192 l6 13 14 2 -10 10 2 14 -12 -7 -12 7 2 -14 -10 -10 14 -2z" fill="#ffb703" stroke="#c77d0a" stroke-width="2"/>`
+        : `<circle cx="452" cy="205" r="15" fill="#e63946" stroke="#a41623" stroke-width="3"/>
+           <path d="M452 190 q4 -10 14 -10 q-2 10 -14 10z" fill="#7fb069"/>`}
+      <circle cx="492" cy="222" r="9" fill="#4cc9f0"/><circle cx="468" cy="248" r="8" fill="#f72585"/>
+      <circle cx="500" cy="262" r="7" fill="#ffd166"/>
+      <ellipse cx="461" cy="392" rx="66" ry="10" fill="#000" opacity=".25"/>
+    </g>
+    <!-- pendant lamp -->
+    <g>
+      <line x1="150" y1="0" x2="150" y2="52" stroke="#222" stroke-width="4"/>
+      <path d="M112 92 L150 48 L188 92 Z" fill="#e07a5f"/>
+      <circle cx="150" cy="98" r="11" fill="#ffe9b0"/>
+      <circle cx="150" cy="118" r="72" fill="url(#glow${v})"/>
+    </g>
+    <!-- table -->
+    <g>
+      <ellipse cx="262" cy="392" rx="150" ry="12" fill="#000" opacity=".25"/>
+      <rect x="128" y="344" width="268" height="16" rx="7" fill="#8a6a4a"/>
+      <rect x="148" y="360" width="14" height="58" fill="#6b4a35"/>
+      <rect x="362" y="360" width="14" height="58" fill="#6b4a35"/>
+      <!-- cake -->
+      <ellipse cx="205" cy="346" rx="52" ry="9" fill="#cfd8dc"/>
+      <rect x="166" y="308" width="78" height="36" rx="8" fill="#f7d6c4"/>
+      <path d="M166 316 q13 14 26 0 q13 14 26 0 q13 14 26 0 v-8 h-78z" fill="#fff3e2"/>
+      ${d
+        ? `<circle cx="188" cy="302" r="9" fill="#c9184a"/><circle cx="222" cy="302" r="9" fill="#c9184a"/>`
+        : `<circle cx="182" cy="302" r="9" fill="#c9184a"/><circle cx="205" cy="296" r="9" fill="#c9184a"/><circle cx="228" cy="302" r="9" fill="#c9184a"/>`}
+      <!-- mug -->
+      <g>
+        <rect x="312" y="312" width="38" height="34" rx="7" fill="${d ? '#4cc9f0' : '#e63946'}"/>
+        <path d="M350 320 q22 8 0 20" fill="none" stroke="${d ? '#4cc9f0' : '#e63946'}" stroke-width="7"/>
+        <path d="M322 300 q5 -9 0 -17 M338 300 q5 -9 0 -17" stroke="#f5ead6" stroke-width="3.4" fill="none" stroke-linecap="round" opacity=".8"/>
+      </g>
+      <!-- book + glasses -->
+      <rect x="258" y="330" width="44" height="13" rx="3" fill="#4361ee" transform="rotate(-4 280 336)"/>
+      <rect x="262" y="326" width="40" height="6" rx="3" fill="#f5ead6" transform="rotate(-4 280 336)"/>
+    </g>
+    <!-- plant -->
+    <g>
+      <path d="M452 382 h54 l-7 -44 h-40z" fill="#c1666b"/>
+      <rect x="448" y="330" width="62" height="14" rx="5" fill="#a34a63"/>
+      <path d="M479 332 q-4 -42 -30 -56 M479 332 q2 -48 22 -64 M479 332 q-22 -30 -44 -30 M479 332 q26 -26 46 -22" stroke="#4c956c" stroke-width="6" fill="none" stroke-linecap="round"/>
+      <ellipse cx="446" cy="272" rx="15" ry="8" fill="#7fb069" transform="rotate(-38 446 272)"/>
+      <ellipse cx="504" cy="264" rx="15" ry="8" fill="#7fb069" transform="rotate(34 504 264)"/>
+      <ellipse cx="432" cy="300" rx="14" ry="7" fill="#95c17a" transform="rotate(-16 432 300)"/>
+      <ellipse cx="528" cy="308" rx="14" ry="7" fill="#95c17a" transform="rotate(18 528 308)"/>
+      ${d ? `<g><circle cx="479" cy="286" r="10" fill="#ff8fab"/><circle cx="479" cy="286" r="4" fill="#ffd166"/></g>` : ``}
+    </g>
+    <!-- cat -->
+    <g>
+      <ellipse cx="128" cy="450" rx="58" ry="10" fill="#000" opacity=".25"/>
+      <ellipse cx="128" cy="428" rx="52" ry="27" fill="${d ? '#5a5a72' : '#e8913a'}"/>
+      <circle cx="82" cy="412" r="24" fill="${d ? '#5a5a72' : '#e8913a'}"/>
+      <path d="M64 396 l-4 -18 17 9z M98 394 l8 -16 9 16z" fill="${d ? '#5a5a72' : '#e8913a'}"/>
+      <path d="M66 394 l-2 -10 9 5z M100 392 l5 -9 5 10z" fill="#f7c8c8"/>
+      <path d="M176 434 q34 -4 30 -34" stroke="${d ? '#5a5a72' : '#e8913a'}" stroke-width="13" fill="none" stroke-linecap="round"/>
+      ${d ? `` : `<path d="M108 404 q4 16 0 34 M132 402 q4 18 0 38 M154 408 q4 14 0 30" stroke="#c46a1e" stroke-width="6" fill="none" stroke-linecap="round"/>`}
+      <path d="M68 412 q6 5 12 0 M88 412 q6 5 12 0" stroke="#333" stroke-width="3.4" fill="none" stroke-linecap="round"/>
+      <path d="M82 420 q3 3 6 0" stroke="#a34a63" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <path d="M52 420 h16 M54 428 l15 -3 M104 420 h16 M102 428 l-15 -3" stroke="#f5ead6" stroke-width="2.4" stroke-linecap="round" opacity=".85"/>
+    </g>
+    <!-- picture frame -->
+    <g>
+      <rect x="34" y="238" width="86" height="64" rx="5" fill="#f5ead6" stroke="#8a6a4a" stroke-width="6"/>
+      <circle cx="58" cy="258" r="9" fill="#ffd166"/>
+      <path d="M40 296 L72 266 L92 284 L104 272 L114 296z" fill="#7fb069"/>
+    </g>
+  </svg>`;
+}
+const found = new Set();
+let misses = 0, hints = 0, seconds = 0, timer = null, over = false;
+const $ = id => document.getElementById(id);
+function render() {
+  $('sceneA').innerHTML = scene('A');
+  $('sceneB').innerHTML = scene('B');
+  $('found').textContent = found.size + ' / ' + DIFFS.length;
+  $('misses').textContent = misses;
+}
+function fmt(s) { return Math.floor(s/60) + ':' + String(s%60).padStart(2,'0'); }
+function startTimer() {
+  clearInterval(timer); seconds = 0; $('time').textContent = '0:00';
+  timer = setInterval(() => { if (!over) { seconds++; $('time').textContent = fmt(seconds); } }, 1000);
+}
+function mark(panel, diff, cls) {
+  const el = document.createElement('div');
+  el.className = 'ring' + (cls ? ' ' + cls : '');
+  el.style.left = (diff.x / W * 100) + '%';
+  el.style.top = (diff.y / H * 100) + '%';
+  panel.appendChild(el);
+  return el;
+}
+function onClick(panel) {
+  return ev => {
+    if (over) return;
+    const rect = panel.getBoundingClientRect();
+    const x = (ev.clientX - rect.left) / rect.width * W;
+    const y = (ev.clientY - rect.top) / rect.height * H;
+    const hit = DIFFS.find(d => !found.has(d.id) && Math.hypot(x-d.x, y-d.y) <= d.r);
+    if (hit) {
+      found.add(hit.id);
+      mark($('panelA'), hit); mark($('panelB'), hit);
+      $('found').textContent = found.size + ' / ' + DIFFS.length;
+      if (found.size === DIFFS.length) {
+        over = true; clearInterval(timer);
+        const score = Math.max(0, 1000 - seconds*2 - misses*40 - hints*75);
+        $('winText').textContent = 'Time ' + fmt(seconds) + ' · Misses ' + misses + ' · Hints ' + hints + ' · Score ' + score;
+        $('win').style.display = 'flex';
+      }
+    } else {
+      misses++; $('misses').textContent = misses;
+      panel.classList.remove('shake'); void panel.offsetWidth; panel.classList.add('shake');
+      const xEl = document.createElement('div');
+      xEl.className = 'miss'; xEl.textContent = '×';
+      xEl.style.left = (x / W * 100) + '%'; xEl.style.top = (y / H * 100) + '%';
+      panel.appendChild(xEl); setTimeout(() => xEl.remove(), 650);
+    }
+  };
+}
+function restart() {
+  found.clear(); misses = 0; hints = 0; over = false;
+  document.querySelectorAll('.ring,.miss').forEach(e => e.remove());
+  $('win').style.display = 'none';
+  render(); startTimer();
+}
+$('panelA').addEventListener('click', onClick($('panelA')));
+$('panelB').addEventListener('click', onClick($('panelB')));
+$('restartBtn').addEventListener('click', restart);
+$('againBtn').addEventListener('click', restart);
+$('hintBtn').addEventListener('click', () => {
+  const left = DIFFS.filter(d => !found.has(d.id));
+  if (!left.length || over) return;
+  hints++;
+  const d = left[Math.floor(Math.random() * left.length)];
+  const a = mark($('panelA'), d, 'hint'), b = mark($('panelB'), d, 'hint');
+  setTimeout(() => { a.remove(); b.remove(); }, 1900);
+});
+// Screenshot / demo states: ?shot=play marks three, ?shot=end marks all and shows the win card.
+const shot = new URLSearchParams(location.search).get('shot');
+render(); startTimer();
+if (shot === 'play' || shot === 'end') {
+  const n = shot === 'end' ? DIFFS.length : 3;
+  DIFFS.slice(0, n).forEach(d => { found.add(d.id); mark($('panelA'), d); mark($('panelB'), d); });
+  seconds = shot === 'end' ? 96 : 41; misses = shot === 'end' ? 2 : 1;
+  $('time').textContent = fmt(seconds); $('misses').textContent = misses;
+  $('found').textContent = found.size + ' / ' + DIFFS.length;
+  if (shot === 'end') {
+    over = true; clearInterval(timer);
+    $('winText').textContent = 'Time 1:36 · Misses 2 · Hints 0 · Score 728';
+    $('win').style.display = 'flex';
+  }
+}
+</script>
+</body>
+</html>
