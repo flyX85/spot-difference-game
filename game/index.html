@@ -32,6 +32,9 @@
   #win .card { background:#232747; border:2px solid #ffcf7d; border-radius:20px; padding:34px 44px; text-align:center; box-shadow:0 24px 60px rgba(0,0,0,.6); }
   #win h2 { margin:0 0 8px; font-size:36px; color:#ffcf7d; }
   footer { text-align:center; padding:0 20px 18px; opacity:.8; font-style:italic; }
+  #clue { max-width:900px; margin:2px auto 10px; text-align:center; background:#232747; border:1px solid #ffcf7d; border-radius:14px; padding:12px 20px; font-size:19px; font-style:italic; color:#ffe9b0; min-height:52px; }
+  .spark { position:absolute; width:10px; height:10px; margin:-5px; border-radius:50%; background:#ffcf7d; pointer-events:none; animation:spark .8s ease-out forwards; }
+  @keyframes spark { to { transform:translate(var(--dx),var(--dy)) scale(.2); opacity:0; } }
   @media (max-width:760px){ main{grid-template-columns:1fr;} h1{font-size:24px;} }
 </style>
 </head>
@@ -53,6 +56,7 @@
   <section class="panel" id="panelA"><div class="tag">BEFORE</div><div class="scene" id="sceneA"></div></section>
   <section class="panel" id="panelB"><div class="tag">AFTER</div><div class="scene" id="sceneB"></div></section>
 </main>
+<div id="clue" aria-live="polite">Fridge-light detective notes will appear here as you find each clue.</div>
 <footer>Click a difference in either picture. Wrong clicks count as misses — the cat is judging you.</footer>
 <div id="win"><div class="card">
   <h2>All 7 found!</h2>
@@ -61,13 +65,13 @@
 </div></div>
 <script>
 const DIFFS = [
-  { id:'clock',   x:82,  y:92,  r:52, label:'the clock hands' },
-  { id:'moon',    x:300, y:86,  r:52, label:'the moon in the window' },
-  { id:'magnet',  x:452, y:205, r:46, label:'the fridge magnet' },
-  { id:'cherries',x:205, y:318, r:52, label:'the cherries on the cake' },
-  { id:'mug',     x:330, y:332, r:46, label:'the mug colour' },
-  { id:'plant',   x:478, y:330, r:52, label:'the plant flower' },
-  { id:'cat',     x:128, y:428, r:62, label:'the cat on the rug' },
+  { id:'clock',   x:82,  y:92,  r:52, label:'the clock hands', clue:'3:12 a.m. Someone was awake, and it was not the clock.' },
+  { id:'moon',    x:300, y:86,  r:52, label:'the moon in the window', clue:'The moon moved behind a cloud — or someone closed the curtain halfway.' },
+  { id:'magnet',  x:452, y:205, r:46, label:'the fridge magnet', clue:'The apple magnet became a star. A five-star snack raid.' },
+  { id:'cherries',x:205, y:318, r:52, label:'the cherries on the cake', clue:'One cherry is missing. The cake has been "levelled" again.' },
+  { id:'mug',     x:330, y:332, r:46, label:'the mug colour', clue:'A different mug, still steaming. The culprit made tea.' },
+  { id:'plant',   x:478, y:330, r:52, label:'the plant flower', clue:'The plant bloomed overnight. Even it is keeping secrets.' },
+  { id:'cat',     x:128, y:428, r:62, label:'the cat on the rug', clue:'The cat changed colour and lost its stripes. Prime suspect, zero remorse.' },
 ];
 const W = 560, H = 480;
 function scene(v) {
@@ -164,7 +168,9 @@ function scene(v) {
       <g>
         <rect x="312" y="312" width="38" height="34" rx="7" fill="${d ? '#4cc9f0' : '#e63946'}"/>
         <path d="M350 320 q22 8 0 20" fill="none" stroke="${d ? '#4cc9f0' : '#e63946'}" stroke-width="7"/>
-        <path d="M322 300 q5 -9 0 -17 M338 300 q5 -9 0 -17" stroke="#f5ead6" stroke-width="3.4" fill="none" stroke-linecap="round" opacity=".8"/>
+        <path d="M322 300 q5 -9 0 -17 M338 300 q5 -9 0 -17" stroke="#f5ead6" stroke-width="3.4" fill="none" stroke-linecap="round" opacity=".8">
+          <animate attributeName="opacity" values=".35;.9;.35" dur="2.2s" repeatCount="indefinite"/>
+        </path>
       </g>
       <!-- book + glasses -->
       <rect x="258" y="330" width="44" height="13" rx="3" fill="#4361ee" transform="rotate(-4 280 336)"/>
@@ -188,7 +194,9 @@ function scene(v) {
       <circle cx="82" cy="412" r="24" fill="${d ? '#5a5a72' : '#e8913a'}"/>
       <path d="M64 396 l-4 -18 17 9z M98 394 l8 -16 9 16z" fill="${d ? '#5a5a72' : '#e8913a'}"/>
       <path d="M66 394 l-2 -10 9 5z M100 392 l5 -9 5 10z" fill="#f7c8c8"/>
-      <path d="M176 434 q34 -4 30 -34" stroke="${d ? '#5a5a72' : '#e8913a'}" stroke-width="13" fill="none" stroke-linecap="round"/>
+      <path d="M176 434 q34 -4 30 -34" stroke="${d ? '#5a5a72' : '#e8913a'}" stroke-width="13" fill="none" stroke-linecap="round">
+        <animateTransform attributeName="transform" type="rotate" values="-4 176 434; 7 176 434; -4 176 434" dur="2.6s" repeatCount="indefinite"/>
+      </path>
       ${d ? `` : `<path d="M108 404 q4 16 0 34 M132 402 q4 18 0 38 M154 408 q4 14 0 30" stroke="#c46a1e" stroke-width="6" fill="none" stroke-linecap="round"/>`}
       <path d="M68 412 q6 5 12 0 M88 412 q6 5 12 0" stroke="#333" stroke-width="3.4" fill="none" stroke-linecap="round"/>
       <path d="M82 420 q3 3 6 0" stroke="#a34a63" stroke-width="3" fill="none" stroke-linecap="round"/>
@@ -234,6 +242,28 @@ function onClick(panel) {
     if (hit) {
       found.add(hit.id);
       mark($('panelA'), hit); mark($('panelB'), hit);
+      $('clue').textContent = 'Clue ' + found.size + ' of 7 — ' + hit.clue;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        [523, 659, 784].forEach((f, i) => {
+          const o = ctx.createOscillator(), g = ctx.createGain();
+          o.frequency.value = f; o.type = 'sine';
+          g.gain.setValueAtTime(.12, ctx.currentTime + i * .09);
+          g.gain.exponentialRampToValueAtTime(.001, ctx.currentTime + i * .09 + .35);
+          o.connect(g).connect(ctx.destination);
+          o.start(ctx.currentTime + i * .09); o.stop(ctx.currentTime + i * .09 + .4);
+        });
+      } catch (e) { /* sound is a bonus, never a blocker */ }
+      [$('panelA'), $('panelB')].forEach(p => {
+        for (let i = 0; i < 10; i++) {
+          const s = document.createElement('div');
+          s.className = 'spark';
+          s.style.left = (hit.x / W * 100) + '%'; s.style.top = (hit.y / H * 100) + '%';
+          s.style.setProperty('--dx', (Math.cos(i) * 56) + 'px');
+          s.style.setProperty('--dy', (Math.sin(i) * 56) + 'px');
+          p.appendChild(s); setTimeout(() => s.remove(), 850);
+        }
+      });
       $('found').textContent = found.size + ' / ' + DIFFS.length;
       if (found.size === DIFFS.length) {
         over = true; clearInterval(timer);
