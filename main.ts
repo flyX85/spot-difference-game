@@ -30,9 +30,9 @@ if (existsSync(join(here, 'screenshots'))) {
   // Screenshots are stored base64-encoded in the repository (the upload
   // channel is text-only); decode each one back to a real JPEG here.
   const rename: Record<string, string> = {
-    '8fcfc70f-4c0d-4082-8166-3bbbba827eb6.jpg': '1-play.jpg',
-    'e2b54cd6-1087-4762-a849-acb983e7d3f5.jpg': '2-start.jpg',
-    '5a2a9622-b554-46b0-932d-47ca17630a81.jpg': '3-end.jpg',
+    'f846f269-6674-4b21-b90d-0e1e131edd92.jpg': '1-play.jpg',
+    'bfc3172b-eb95-48f1-81fb-f9c86a1b820e.jpg': '2-start.jpg',
+    'f698e67d-f83d-4f56-8830-66be877fc7cb.jpg': '3-end.jpg',
   };
   for (const name of readdirSync(join(here, 'screenshots'))) {
     const raw = readFileSync(join(here, 'screenshots', name));
